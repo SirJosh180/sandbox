@@ -170,6 +170,7 @@ td.date{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);white-space
   </div>
   <div class="side-foot">
     <span class="side-email" id="sideEmail"></span>
+    <a class="btn btn-ghost btn-sm" href="/mentor" id="mentorLink" hidden>Mentor portal ↗</a>
     <button class="btn btn-ghost btn-sm" type="button" data-proxy="pwBtn">Change password</button>
     <button class="btn btn-ghost btn-sm" type="button" data-proxy="logoutBtn">Sign out</button>
   </div>
@@ -280,6 +281,9 @@ const fmtDateTime=iso=>new Date(iso).toLocaleString(undefined,{dateStyle:"medium
 const VIEW_EL={overview:"#overviewView",applicants:"#appView",content:"#contentView",messages:"#messagesView",reviews:"#reviewsView",projects:"#projectsView",settings:"#settingsView"};
 function showLogin(){Object.values(VIEW_EL).concat(["#nav","#menuBtn"]).forEach(x=>$(x).hidden=true);closeNav();document.body.classList.remove("signed");$("#who").hidden=true;$("#loginView").hidden=false;closeDrawer();authForm(resetToken?"reset":"login");setTimeout(()=>(resetToken?$("#rsPass"):$("#lEmail")).focus(),50);}
 function showApp(m){
+  // mentors have their own portal; owners and officers can open it from the sidebar
+  if(m.role==="mentor"){location.replace("/mentor");return;}
+  $("#mentorLink").hidden=!m.areas.includes("mentoring");
   me=m;signedIn=true;
   $("#loginView").hidden=true;$("#nav").hidden=false;$("#menuBtn").hidden=false;$("#who").hidden=false;document.body.classList.add("signed");
   $("#whoEmail").textContent=m.email;$("#sideEmail").textContent=m.email+" · "+m.role;$("#whoEmail").title=m.role+(m.role==="mentor"&&m.paths.length?" · "+m.paths.map(p=>ROLES[p]).join(", "):"");
