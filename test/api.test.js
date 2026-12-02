@@ -205,3 +205,61 @@ test('admins can generate a reset link for a student', async () => {
   assert.equal(r.status, 200);
   assert.match(r.body.url, /^https:\/\/sandbox\.test\/portal#reset=/);
 });
+
+test('mentor portal: students, notes and announcements stay inside the mentor’s paths', async () => {
+  // two accepted students: one in QA (mentored), one in PM (not)
+  const accept = async (path) => {
+    const a = application({ password: 'student-pass-9' });
+    const s = client();
+    await s('POST', '/api/applications', a);
+    const { body } = await owner('GET', '/api/admin/applications?q=' + encodeURIComponent(a.email));
+    await owner('PATCH', `/api/admin/applications/${body.applications[0].id}`, { status: 'accepted', assignedPath: path, notify: false });
+    return { s, studentId: body.applications[0].studentId };
+  };
+  const qa = await accept('qa');
+  const pm = await accept('pm');
+  const inv = await owner('POST', '/api/admin/team', { email: 'qa-mentor@test.local', name: 'Quinn', role: 'mentor', paths: ['qa'] });
+  const mentor = client();
+  await mentor('POST', '/api/admin/reset', { token: tokenFrom({ text: inv.body.inviteUrl }), password: 'mentor-password-2' });
+
+  const home = await mentor('GET', '/api/admin/mentor/home');
+  assert.equal(home.status, 200);
+  assert.deepEqual(home.body.paths.map((p) => p.id), ['qa']);
+  assert.ok(home.body.students.some((s) => s.studentId === qa.studentId));
+  assert.ok(!home.body.students.some((s) => s.studentId === pm.studentId), 'other paths hidden');
+
+  // a submission shows up as work to review, and grading it moves progress
+  const me = await qa.s('GET', '/api/student/me');
+  const mod = me.body.path.modules[0].id;
+  await qa.s('PUT', `/api/student/submissions/${mod}`, { link: 'https://example.com/test-plan', note: 'First try' });
+  const row = (await mentor('GET', '/api/admin/mentor/home')).body.students.find((s) => s.studentId === qa.studentId);
+  assert.equal(row.toReview, 1);
+  const detail = await mentor('GET', `/api/admin/mentor/students/${qa.studentId}`);
+  assert.equal(detail.status, 200);
+  assert.equal(detail.body.modules[0].submission.status, 'submitted');
+  assert.equal((await mentor('GET', `/api/admin/mentor/students/${pm.studentId}`)).status, 404);
+  await mentor('PATCH', `/api/admin/submissions/${detail.body.modules[0].submission.id}`, { action: 'grade', score: 92, feedback: 'Nice' });
+  const after = (await mentor('GET', '/api/admin/mentor/home')).body.students.find((s) => s.studentId === qa.studentId);
+  assert.equal(after.done, 1);
+  assert.equal(after.avgScore, 92);
+
+  // private notes
+  const note = await mentor('POST', `/api/admin/mentor/students/${qa.studentId}/notes`, { body: 'Wants help with test cases' });
+  assert.equal(note.status, 201);
+  assert.equal((await mentor('POST', `/api/admin/mentor/students/${pm.studentId}/notes`, { body: 'x' })).status, 404);
+  assert.equal((await owner('GET', `/api/admin/mentor/students/${qa.studentId}`)).body.notes[0].body, 'Wants help with test cases');
+  assert.ok(!JSON.stringify((await qa.s('GET', '/api/student/me')).body).includes('Wants help'), 'students never see notes');
+
+  // announcements reach the path's students only
+  assert.equal((await mentor('POST', '/api/admin/mentor/announcements', { pathId: 'pm', title: 'Nope' })).status, 400);
+  const ann = await mentor('POST', '/api/admin/mentor/announcements', { pathId: 'qa', title: 'Bug bash Friday', body: 'Bring a laptop', eventAt: new Date(Date.now() + 864e5).toISOString(), link: 'https://meet.example.com/qa' });
+  assert.equal(ann.status, 201);
+  assert.equal(ann.body.by, 'Quinn');
+  assert.equal((await qa.s('GET', '/api/student/me')).body.announcements[0].title, 'Bug bash Friday');
+  assert.equal((await pm.s('GET', '/api/student/me')).body.announcements.length, 0);
+  assert.equal((await mentor('DELETE', `/api/admin/mentor/announcements/${ann.body.id}`)).status, 200);
+  assert.equal((await qa.s('GET', '/api/student/me')).body.announcements.length, 0);
+
+  // mentors still can’t reach admin-only areas
+  assert.equal((await mentor('GET', '/api/admin/overview')).status, 403);
+});

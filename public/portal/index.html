@@ -183,6 +183,16 @@ main{padding-block:2.5rem 5rem}
 .s-returned .sub-fb{border-color:#ff8a7a}.s-graded .sub-fb{border-color:var(--mint)}
 .sub-link{display:inline-block;margin-top:.5rem;font-family:var(--f-mono);font-size:.74rem;color:var(--accent-text);overflow-wrap:anywhere}
 
+/* mentor announcements */
+.anns{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.7rem}
+.ann{padding:.85rem 1rem;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:0 12px 12px 0;background:var(--ink)}
+.ann.is-up{background:color-mix(in srgb,var(--accent) 8%,var(--ink))}
+.ann strong{font-family:var(--f-display);display:block}
+.ann p{color:var(--soft-2);font-size:.88rem;margin-top:.25rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.ann-meta{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin-top:.55rem}
+.ann-meta a.chip{text-decoration:none}
+.ann-by{font-family:var(--f-mono);font-size:.68rem;color:var(--muted)}
+
 /* virtual office */
 .office-wrap{display:flex;flex-direction:column;gap:1.5rem;margin-bottom:1.5rem}
 .empty-office{margin-bottom:1.5rem}
@@ -451,11 +461,24 @@ function pathView(a,p){
           <div><h3>${esc(m.title)}</h3><p>${esc(m.desc)}</p><div class="deliv">deliverable › ${esc(m.deliverable)}</div>${m.video?`<button type="button" class="watch" aria-expanded="false"><span class="pl"></span>Watch video</button><div class="player" hidden></div>`:""}<div class="sub-box" data-mid="${esc(m.id)}">${subHtml(m)}</div></div>
           <span class="wk">week ${m.week}</span></li>`).join("")}</ol></div>
       <div class="stack">
+        ${announcementsHtml()}
         ${wide?"":panelHtml}
         <div class="panel"><h2>Your toolkit</h2><div class="tools">${p.tools.map(t=>`<span>${esc(t)}</span>`).join("")}</div></div>
         <div class="panel"><h2>Your application</h2>${appSummary(a)}</div>
       </div>
     </div>`;
+}
+
+// posts from the path's mentors: sessions still to come first, then the latest notes
+function announcementsHtml(){
+  const list=(state.announcements||[]).slice();
+  if(!list.length)return "";
+  const now=Date.now(),up=a=>a.eventAt&&new Date(a.eventAt)>now-3600e3;
+  list.sort((a,b)=>(up(b)-up(a))||(up(a)?new Date(a.eventAt)-new Date(b.eventAt):new Date(b.createdAt)-new Date(a.createdAt)));
+  const when=iso=>new Date(iso).toLocaleString(undefined,{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+  return `<div class="panel" id="mentorNews"><h2>From your mentors <span class="label">${list.length} post${list.length===1?"":"s"}</span></h2><ul class="anns">${list.slice(0,4).map(a=>`<li class="ann${up(a)?" is-up":""}">
+    <strong>${esc(a.title)}</strong>${a.body?`<p>${esc(a.body)}</p>`:""}
+    <div class="ann-meta">${a.eventAt?`<span class="chip accent">📅 ${when(a.eventAt)}</span>`:""}${a.link?`<a class="chip accent" href="${esc(a.link)}" target="_blank" rel="noopener">↗ Join</a>`:""}<span class="ann-by">${esc(a.by)} · ${fmt(a.createdAt)}</span></div></li>`).join("")}</ul></div>`;
 }
 
 function playerHtml(v,title){

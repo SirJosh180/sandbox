@@ -67,10 +67,20 @@ The admin account is created the first time the app gets a request. Locally, if 
 | Role | Can use |
 | --- | --- |
 | Owner | Everything, including **Team** (invite, change roles, remove), backups and deleting applications |
-| Officer | Overview, applicants, paths & modules, submissions, projects, messages, cohorts and the activity log |
-| Mentor | Submissions and messages, only for students in the paths they mentor |
+| Officer | Overview, applicants, paths & modules, submissions, projects, messages, cohorts and the activity log, plus the mentor portal for every path |
+| Mentor | The **mentor portal** (`/mentor`), only for students in the paths they mentor |
 
 Roles are enforced on the server for every admin endpoint (`lib/access.js`). The admin created from `ADMIN_EMAIL` is an owner, and so is every admin that existed before roles were added. Owners invite people from **Team**; the invite link lets them choose a password. Every change by an admin is recorded in the activity log on the same page.
+
+## Mentor portal
+
+Mentors sign in at `/mentor` with their admin account (opening `/admin` sends them there too). Owners and officers can open it from the admin sidebar to see every path.
+
+- **Home**: what needs them (outputs to review, unread messages, students with no activity for 10+ days), progress per path and upcoming sessions.
+- **Students**: each student's progress, next module, average score and flags. A student's page shows every module with their submission, their team, their application, and private **mentor notes** (staff only, never shown to students).
+- **Reviews**: grade 0 to 100 or return with feedback, with quick feedback phrases.
+- **Messages**: the same chat students see in their portal.
+- **Announcements**: posts to a path's students, optionally a session with a time and meeting link. Students see them under "From your mentors" in their portal.
 
 ## Cohorts
 
