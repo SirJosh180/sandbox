@@ -56,9 +56,13 @@
     refreshBadge();
   }
 
+  // every 4 s while the admin is active; after 2 minutes without input, every 12 s
+  let lastInput = Date.now();
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((t) => addEventListener(t, () => { lastInput = Date.now(); }, { passive: true }));
   async function tick() {
     if (!visible()) return;
     st.listTick++;
+    if (Date.now() - lastInput > 120000 && st.listTick % 3 !== 0) return;
     if (st.open) await loadThread(false);
     if (st.listTick % 3 === 0 || !st.open) { await loadList(); renderList(); }
   }

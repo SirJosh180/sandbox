@@ -255,6 +255,21 @@ main{padding-block:2.5rem 5rem}
         <div class="field"><label for="inPass">Password</label><input id="inPass" type="password" autocomplete="current-password"></div>
         <div class="form-err" id="inErr" role="alert"></div>
         <button class="btn btn-primary" type="submit" style="justify-content:center">Sign in</button>
+        <button class="link-btn" type="button" id="forgotLink" style="align-self:center">Forgot your password?</button>
+      </form>
+      <form id="forgotForm" novalidate hidden>
+        <p class="muted" style="font-size:.9rem">Enter the email you applied with. We'll send a link to choose a new password. If you never made a password, we'll send your reference number instead.</p>
+        <div class="field"><label for="fgEmail">Email you applied with</label><input id="fgEmail" type="email" autocomplete="username"></div>
+        <div class="form-err" id="fgErr" role="alert"></div>
+        <p class="form-ok" id="fgOk" role="status" hidden></p>
+        <button class="btn btn-primary" type="submit" style="justify-content:center">Send reset link</button>
+        <button class="link-btn" type="button" id="fgBack" style="align-self:center">Back to sign in</button>
+      </form>
+      <form id="resetForm" novalidate hidden>
+        <p class="muted" style="font-size:.9rem">Choose a new password for your portal account.</p>
+        <div class="field"><label for="rsPass">New password</label><input id="rsPass" type="password" autocomplete="new-password"><span class="hint">At least 8 characters.</span></div>
+        <div class="form-err" id="rsErr" role="alert"></div>
+        <button class="btn btn-primary" type="submit" style="justify-content:center">Save password and sign in</button>
       </form>
       <form id="setupForm" novalidate hidden>
         <p class="muted" style="font-size:.9rem">Applied without a password? Use the reference number from your confirmation screen.</p>
@@ -306,10 +321,29 @@ function showAuth(){if(window.CubitBuddy)CubitBuddy.hide();if(window.VOffice)VOf
 function tab(which){
   const setup=which==="setup";
   $("#tabIn").setAttribute("aria-selected",!setup);$("#tabSetup").setAttribute("aria-selected",setup);
-  $("#inForm").hidden=setup;$("#setupForm").hidden=!setup;
+  $("#inForm").hidden=which!=="in";$("#setupForm").hidden=!setup;$("#forgotForm").hidden=which!=="forgot";$("#resetForm").hidden=which!=="reset";
 }
 $("#tabIn").onclick=()=>tab("in");$("#tabSetup").onclick=()=>tab("setup");
+$("#forgotLink").onclick=()=>{$("#fgEmail").value=$("#inEmail").value;$("#fgOk").hidden=true;tab("forgot");$("#fgEmail").focus();};
+$("#fgBack").onclick=()=>tab("in");
 if(location.hash==="#setup")tab("setup");
+// a reset link from email: /portal#reset=<token>
+const resetToken=(location.hash.match(/^#reset=([\w-]+)/)||[])[1];
+if(resetToken){history.replaceState(null,"",location.pathname);tab("reset");}
+$("#forgotForm").addEventListener("submit",async e=>{
+  e.preventDefault();$("#fgErr").textContent="";$("#fgOk").hidden=true;
+  const email=$("#fgEmail").value.trim();
+  if(!email){$("#fgErr").textContent="Enter the email you applied with.";return;}
+  try{const r=await api("/api/student/forgot",{method:"POST",body:JSON.stringify({email})});$("#fgOk").textContent=r.message;$("#fgOk").hidden=false;}
+  catch(err){$("#fgErr").textContent=err.message;}
+});
+$("#resetForm").addEventListener("submit",async e=>{
+  e.preventDefault();$("#rsErr").textContent="";
+  const password=$("#rsPass").value;
+  if(password.length<8){$("#rsErr").textContent="Use at least 8 characters for your password.";return;}
+  try{await api("/api/student/reset",{method:"POST",body:JSON.stringify({token:resetToken,password})});$("#rsPass").value="";tab("in");toast("Password saved");load();}
+  catch(err){$("#rsErr").textContent=err.message;}
+});
 $("#inForm").addEventListener("submit",async e=>{
   e.preventDefault();$("#inErr").textContent="";
   const email=$("#inEmail").value.trim(),password=$("#inPass").value;
@@ -569,6 +603,7 @@ async function pollMsgs(first){
   try{
     const r=await api(`/api/student/messages?after=${first?0:chat.lastId}${chat.open?"&read=1":""}`);
     const fresh=first?[]:r.messages.filter(m=>!chat.msgs.some(x=>x.id===m.id));
+    if(fresh.length)chatQuietSince=Date.now();
     if(first)chat.msgs=r.messages;else chat.msgs.push(...fresh);
     if(chat.msgs.length)chat.lastId=chat.msgs[chat.msgs.length-1].id;
     setBadge(chat.open?0:r.unread);
@@ -583,7 +618,11 @@ async function pollMsgs(first){
     if(chat.open){if(first)renderMsgs();else if(r.messages.length)renderMsgs(r.messages);markSeen();}
   }catch(err){if(err.status===401){stopChat();showAuth();}}
 }
-function startChat(){clearInterval(chat.timer);pollMsgs(true);chat.timer=setInterval(()=>{if(!document.hidden)pollMsgs(false);},chat.open?4000:30000);}
+// open chat: every 4 s, slowing to every 12 s after a minute with no new messages or typing; closed: every 30 s
+let chatQuietSince=Date.now(),chatTick=0;
+function startChat(){clearInterval(chat.timer);pollMsgs(true);chatQuietSince=Date.now();
+  chat.timer=setInterval(()=>{if(document.hidden)return;chatTick++;if(!chat.open||Date.now()-chatQuietSince<60000||chatTick%3===0)pollMsgs(false);},chat.open?4000:30000);}
+document.addEventListener("input",e=>{if(e.target.id==="msgIn")chatQuietSince=Date.now();});
 function stopChat(){clearInterval(chat.timer);chat.timer=null;closeChat(true);}
 function openChat(){
   chat.lastFocus=document.activeElement;chat.open=true;

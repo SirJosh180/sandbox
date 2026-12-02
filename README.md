@@ -4,7 +4,7 @@ Public website where students learn about SandBox and apply, plus a password-pro
 
 - `/` is the public site with the application form.
 - `/portal` is the student portal: students sign in to follow their application. Once accepted and given a path, the portal becomes a workspace for that path (its own colour, modules to tick off, tools and a path-specific panel).
-- `/admin` is the admin portal. **Overview** shows applications per day, the status pipeline, role demand, path progress and items that need attention. **Paths & modules** is a CMS for each path's student-portal content, including a video per module. **Messages** is a chat inbox with every student who has a portal account. **Applicants** is the dashboard: sign in, see every applicant, search, filter by role and status, open an application, set its status (pending, shortlisted, accepted, rejected), add internal notes, delete, and export to CSV.
+- `/admin` is the admin portal. **Overview** shows applications per day, the status pipeline, role demand, path progress and items that need attention. **Paths & modules** is a CMS for each path's student-portal content, including a video per module. **Messages** is a chat inbox with every student who has a portal account. **Applicants** is the dashboard: sign in, see every applicant, search, filter by role and status, open an application, set its status (pending, shortlisted, accepted, rejected), add internal notes, delete, and export to CSV. **Team** holds cohorts, the admin team and roles, backups and the activity log.
 
 ## Deploy on Vercel
 
@@ -14,6 +14,7 @@ Public website where students learn about SandBox and apply, plus a password-pro
 4. Redeploy (**Deployments → ⋯ → Redeploy**), or push a commit.
 5. Visit `/admin` and sign in. Tables are created automatically on the first request.
 6. For module video uploads, open **Storage → Create → Blob**, choose **Public** access and connect it to this project. Vercel adds `BLOB_READ_WRITE_TOKEN`. Redeploy. Without it, admins can still add YouTube or Vimeo links.
+7. For email (application confirmations, status updates, password resets, team invites), create a free account at [resend.com](https://resend.com), verify the domain you will send from, create an API key, and add `RESEND_API_KEY` and `MAIL_FROM` (for example `SandBox <hello@yourdomain.org>`) in **Settings → Environment Variables**. Redeploy. Until then the app works without email, and admins can hand out password reset links from the dashboard.
 
 ## Run it locally
 
@@ -48,6 +49,10 @@ The admin account is created the first time the app gets a request. Locally, if 
 | `VIDEO_MAX_MB` | `500` | Largest video an admin can upload |
 | `UPLOAD_DIR` | `./data/uploads` | Where videos go locally when there's no Blob token |
 | `PORT` | `3000` | Local port |
+| `RESEND_API_KEY` | | Resend API key. With `MAIL_FROM`, turns on email. |
+| `MAIL_FROM` | | Sender, e.g. `SandBox <hello@yourdomain.org>`. The domain must be verified in Resend. |
+| `MAIL_REPLY_TO` | | Optional reply-to address for emails |
+| `APP_URL` | Vercel production URL | Base URL used in email links, e.g. `https://sandbox.yourschool.edu` |
 
 ## Project layout
 
@@ -57,11 +62,37 @@ The admin account is created the first time the app gets a request. Locally, if 
 - `api/index.js`: Vercel function entry
 - `local.js`: local server entry
 
+## Admin roles
+
+| Role | Can use |
+| --- | --- |
+| Owner | Everything, including **Team** (invite, change roles, remove), backups and deleting applications |
+| Officer | Overview, applicants, paths & modules, submissions, projects, messages, cohorts and the activity log |
+| Mentor | Submissions and messages, only for students in the paths they mentor |
+
+Roles are enforced on the server for every admin endpoint (`lib/access.js`). The admin created from `ADMIN_EMAIL` is an owner, and so is every admin that existed before roles were added. Owners invite people from **Team**; the invite link lets them choose a password. Every change by an admin is recorded in the activity log on the same page.
+
+## Cohorts
+
+Each application and project belongs to a cohort (an intake, such as "2027 Batch 2"). New ones join the **current cohort**, which owners and officers set in **Team**. Applicants, the CSV export and the overview can be filtered by cohort. Existing data starts in "Cohort 1".
+
+## Backups
+
+- In the admin, owners can **Download backup** (Team page): one JSON file with every table except sessions and reset links. It contains student data and password hashes, so keep it private.
+- From a terminal: `DATABASE_URL=... npm run backup` writes the same file.
+- Restore with `DATABASE_URL=... npm run restore -- sandbox-backup.json`. It runs in one transaction and refuses to overwrite a database that already has applications unless you add `--force`.
+- Neon also keeps a history of your database you can restore from its console. Don't upload backups to GitHub: this repository is public.
+
+## Tests
+
+`npm test` runs the API tests in `test/` against a temporary embedded database (no setup needed). GitHub Actions runs them on every pull request and on pushes to `main` (`.github/workflows/ci.yml`).
+
 ## Security notes
 
 - Passwords are hashed with scrypt. Sessions are random tokens stored hashed in the database, sent as `HttpOnly`, `SameSite=Strict` cookies that expire after 7 days.
 - Sign-in is rate limited (10 attempts per 15 minutes per IP), and so are submissions (10 per hour per IP). Limits are stored in the database so they hold across serverless instances. The form also has a hidden honeypot field to catch simple bots.
 - All input is validated on the server, not only in the browser. CSV export guards against spreadsheet formula injection.
+- Password reset and invite links are random tokens stored hashed, work once, and expire (30 minutes for a reset, 24 hours for a link an admin makes, 7 days for an invite). "Forgot password" never reveals whether an email has an account.
 
 ## Cubit, the helper buddy
 
