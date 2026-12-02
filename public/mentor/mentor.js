@@ -120,16 +120,21 @@
   }
   $('#pathbar').addEventListener('click', (e) => {
     const b = e.target.closest('[data-p]'); if (!b) return;
+    if (S.view === 'modules' && window.MentorModules && MentorModules.busy()) { toast('Save or discard your module changes first'); return; }
     S.path = b.dataset.p;
     try { localStorage.setItem('sbx-mentor-path', S.path); } catch (err) {}
     setAccent(); pathbar(); render();
   });
 
   /* ---------- routing ---------- */
-  const VIEWS = ['home', 'students', 'reviews', 'messages', 'announcements'];
+  const VIEWS = ['home', 'students', 'modules', 'schedule', 'reviews', 'messages', 'announcements'];
   function route() {
     if (!S.home) return;
     const [v, arg] = location.hash.slice(1).split('/');
+    // unsaved module edits: stay put until they are saved or discarded
+    if (S.view === 'modules' && v !== 'modules' && window.MentorModules && MentorModules.busy()) {
+      history.replaceState(null, '', '#modules'); toast('Save or discard your module changes first'); return;
+    }
     S.view = VIEWS.includes(v) ? v : 'home';
     S.arg = arg || null;
     document.querySelectorAll('#tabs a').forEach((a) => a.setAttribute('aria-current', a.dataset.view === S.view ? 'page' : 'false'));
@@ -139,6 +144,7 @@
   }
   window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
   new ResizeObserver(() => document.documentElement.style.setProperty('--top-h', $('.topbar').offsetHeight + 'px')).observe($('.topbar'));
+  new ResizeObserver(() => document.documentElement.style.setProperty('--tabs-h', $('#tabs').offsetHeight + 'px')).observe($('#tabs'));
 
   function render() {
     // the greeting only on home; a student's page has its own header
@@ -146,7 +152,8 @@
     $('#pathbar').hidden = S.home.paths.length < 2 || (S.view === 'students' && !!S.arg);
     if (S.view === 'home') hero();
     const v = $('#view');
-    ({ home: homeView, students: S.arg ? studentView : studentsView, reviews: reviewsView, messages: messagesView, announcements: annView })[S.view](v);
+    v.onclick = null; v.style.removeProperty('--accent'); v.style.removeProperty('--accent-ink');
+    ({ home: homeView, students: S.arg ? studentView : studentsView, modules: (el) => MentorModules.view(el, ctx), schedule: (el) => MentorSchedule.view(el, ctx), reviews: reviewsView, messages: messagesView, announcements: annView })[S.view](v);
   }
 
   function hero() {
@@ -176,7 +183,8 @@
     const avg = studs.length ? Math.round(studs.reduce((n, s) => n + s.pct, 0) / studs.length) : 0;
     const toReview = studs.reduce((n, s) => n + s.toReview, 0), unread = studs.reduce((n, s) => n + s.unread, 0);
     const now = Date.now();
-    const sessions = h.announcements.filter(inPath).filter((a) => a.eventAt && new Date(a.eventAt) > now - 3600e3).sort((a, b) => new Date(a.eventAt) - new Date(b.eventAt)).slice(0, 4);
+    void now;
+    const sessions = (h.sessions || []).filter(inPath).slice(0, 4);
     v.innerHTML = `<div class="stats">
         <a class="stat" href="#students"><b>${studs.length}</b><span>Students</span></a>
         <a class="stat ${toReview ? 'hot' : ''}" href="#reviews"><b>${toReview}</b><span>To review</span></a>
@@ -188,7 +196,7 @@
         <div class="panel"><h2>Needs you <span class="label">Oldest first</span></h2><div id="todo"><p class="muted">Loading…</p></div></div>
         <div class="stack">
           <div class="panel"><h2>Path progress</h2>${pathProgress(studs)}</div>
-          <div class="panel"><h2>Upcoming sessions <a class="link-btn" href="#announcements">Post one</a></h2>${sessions.length ? `<ul class="sessions">${sessions.map(sessionLi).join('')}</ul>` : `<p class="muted" style="margin:0">No sessions scheduled. Post a session in Announcements and your students will see it in their portal.</p>`}</div>
+          <div class="panel"><h2>Upcoming meetings <a class="link-btn" href="#schedule">Schedule</a></h2>${sessions.length ? `<ul class="sessions">${sessions.map(sessionLi).join('')}</ul>` : `<p class="muted" style="margin:0">Nothing scheduled. Add a meeting in Schedule and your students see it, with the link, in their portal.</p>`}</div>
         </div>
       </div>`;
     const qs = v.querySelector('[data-sort="quiet"]'); if (qs) qs.onclick = () => { S.sort = 'quiet'; };
@@ -221,9 +229,9 @@
     }).join('')}</div>`;
   }
   function sessionLi(a) {
-    const d = new Date(a.eventAt);
+    const d = new Date(a.startsAt);
     return `<li><div class="when" style="--accent:${accentOf(a.pathId)}"><span>${d.toLocaleDateString(undefined, { month: 'short' })}</span><b>${d.getDate()}</b></div>
-      <div><strong>${esc(a.title)}</strong><small>${fmtFull(a.eventAt)}${a.link ? ` · <a href="${esc(a.link)}" target="_blank" rel="noopener">Join link</a>` : ''}</small></div></li>`;
+      <div><strong>${esc(a.title)}</strong><small>${fmtFull(a.startsAt)}${a.link ? ` · <a href="${esc(a.link)}" target="_blank" rel="noopener">Join</a>` : ''}</small></div></li>`;
   }
 
   /* ---------- students ---------- */
@@ -453,10 +461,9 @@
       <div class="panel"><h2>New announcement</h2>
         <form class="ann-form" id="annForm" novalidate>
           ${ps.length > 1 ? `<div class="field"><label for="aPath">Path</label><select id="aPath">${ps.map((p) => `<option value="${p.id}" ${p.id === S.path ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>` : ''}
-          <div class="field"><label for="aTitle">Title</label><input id="aTitle" type="text" maxlength="120" placeholder="Office hours this Thursday"></div>
+          <div class="field"><label for="aTitle">Title</label><input id="aTitle" type="text" maxlength="120" placeholder="Week 3 modules are open"></div>
           <div class="field"><label for="aBody">Message <span class="muted" style="font-weight:400">(optional)</span></label><textarea id="aBody" maxlength="2000" placeholder="What to bring, what we'll cover, reminders…"></textarea></div>
-          <div class="two"><div class="field"><label for="aWhen">Session time <span class="muted" style="font-weight:400">(optional)</span></label><input id="aWhen" type="datetime-local"></div>
-          <div class="field"><label for="aLink">Meeting link <span class="muted" style="font-weight:400">(optional)</span></label><input id="aLink" type="url" placeholder="https://meet.google.com/…"></div></div>
+          <p class="muted" style="font-size:.85rem;margin:0">Setting up a meeting? Use <a href="#schedule">Schedule</a> so it shows with its link and time in your students’ portal.</p>
           <div class="form-err" id="aErr" role="alert"></div>
           <button class="btn btn-accent" type="submit" style="justify-content:center">Post to ${ps.length === 1 ? esc(ps[0].name) + ' students' : 'students'}</button>
         </form></div></div>`;
@@ -479,8 +486,7 @@
     };
     $('#annForm').onsubmit = async (e) => {
       e.preventDefault(); $('#aErr').textContent = '';
-      const when = $('#aWhen').value;
-      const body = { pathId: $('#aPath') ? $('#aPath').value : ps[0]?.id, title: $('#aTitle').value.trim(), body: $('#aBody').value.trim(), link: $('#aLink').value.trim(), eventAt: when ? new Date(when).toISOString() : null };
+      const body = { pathId: $('#aPath') ? $('#aPath').value : ps[0]?.id, title: $('#aTitle').value.trim(), body: $('#aBody').value.trim() };
       if (!body.title) { $('#aErr').textContent = 'Give the announcement a title.'; $('#aTitle').focus(); return; }
       try {
         const a = await api('/api/admin/mentor/announcements', { method: 'POST', body: JSON.stringify(body) });
@@ -488,6 +494,12 @@
       } catch (err) { $('#aErr').textContent = err.message; }
     };
   }
+
+  /* ---------- shared with mentor-modules.js and mentor-schedule.js ---------- */
+  const ctx = { $, esc, fmt, fmtFull, ago, toast, api, cubit, drawCubits, pathOf, accentOf,
+    get S() { return S; }, refresh: async () => { await refresh(); },
+    defaultPath: () => S.path || (S.home.paths[0] && S.home.paths[0].id) || null };
+  window.addEventListener('beforeunload', (e) => { if (window.MentorModules && MentorModules.busy()) { e.preventDefault(); e.returnValue = ''; } });
 
   /* ---------- boot ---------- */
   fetch('/api/admin/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((m) => (m ? start(m) : showAuth())).catch(showAuth);

@@ -263,3 +263,74 @@ test('mentor portal: students, notes and announcements stay inside the mentor’
   // mentors still can’t reach admin-only areas
   assert.equal((await mentor('GET', '/api/admin/overview')).status, 403);
 });
+
+test('mentors build modules and activities for their own paths only', async () => {
+  const inv = await owner('POST', '/api/admin/team', { email: 'ux-mentor@test.local', name: 'Uma', role: 'mentor', paths: ['uiux'] });
+  const mentor = client();
+  await mentor('POST', '/api/admin/reset', { token: tokenFrom({ text: inv.body.inviteUrl }), password: 'mentor-password-3' });
+  const p = await mentor('GET', '/api/admin/mentor/paths/uiux');
+  assert.equal(p.status, 200);
+  assert.equal((await mentor('GET', '/api/admin/mentor/paths/pm')).status, 404);
+  assert.equal((await mentor('PUT', '/api/admin/mentor/paths/pm/modules', { modules: [] })).status, 404);
+  assert.equal((await mentor('GET', '/api/admin/uploads/config')).status, 200, 'mentors can upload materials');
+  assert.equal((await mentor('PUT', '/api/admin/paths/uiux', {})).status, 403, 'but not edit the path itself');
+
+  const keepId = p.body.modules[0].id;
+  const modules = [
+    { ...p.body.modules[0], instructions: 'Interview 3 classmates.', due: '2027-01-15', resources: [{ label: 'Interview guide', url: 'https://example.com/guide' }] },
+    { title: 'Accessibility audit', week: 9, desc: 'Check contrast and focus.', deliverable: 'Audit report', instructions: 'Use the checklist.', due: '', resources: [], files: [], video: { kind: 'youtube', url: 'https://youtu.be/dQw4w9WgXcQ' } },
+  ];
+  const saved = await mentor('PUT', '/api/admin/mentor/paths/uiux/modules', { modules, updatedAt: p.body.updatedAt });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.modules.length, 2);
+  assert.equal(saved.body.modules[0].id, keepId, 'existing module keeps its id');
+  assert.match(saved.body.modules[1].id, /^uiux-/);
+  assert.equal(saved.body.modules[0].due, '2027-01-15');
+  assert.equal(saved.body.modules[1].video.kind, 'youtube');
+  // the path's own fields are untouched
+  const full = (await owner('GET', '/api/admin/paths')).body.find((x) => x.id === 'uiux');
+  assert.equal(full.name, 'UI/UX Designer');
+  assert.equal(full.modules[0].instructions, 'Interview 3 classmates.');
+  // stale save is refused, bad links rejected
+  assert.equal((await mentor('PUT', '/api/admin/mentor/paths/uiux/modules', { modules, updatedAt: p.body.updatedAt })).status, 409);
+  const bad = await mentor('PUT', '/api/admin/mentor/paths/uiux/modules', { modules: [{ ...modules[1], resources: [{ label: 'x', url: 'javascript:alert(1)' }] }] });
+  assert.equal(bad.status, 400);
+  const badFile = await mentor('PUT', '/api/admin/mentor/paths/uiux/modules', { modules: [{ ...modules[1], files: [{ url: 'https://evil.example.com/a.pdf', name: 'a.pdf' }] }] });
+  assert.equal(badFile.status, 400);
+  // owners' CMS save keeps the activity fields
+  const again = (await owner('GET', '/api/admin/paths')).body.find((x) => x.id === 'uiux');
+  const cms = await owner('PUT', '/api/admin/paths/uiux', again);
+  assert.equal(cms.status, 200);
+  assert.equal(cms.body.modules[0].due, '2027-01-15');
+});
+
+test('mentors schedule meetings that their path’s students see with the link', async () => {
+  const a = application({ password: 'student-pass-7' });
+  const s = client();
+  await s('POST', '/api/applications', a);
+  const { body } = await owner('GET', '/api/admin/applications?q=' + encodeURIComponent(a.email));
+  await owner('PATCH', `/api/admin/applications/${body.applications[0].id}`, { status: 'accepted', assignedPath: 'be', notify: false });
+  const inv = await owner('POST', '/api/admin/team', { email: 'be-mentor@test.local', name: 'Ben', role: 'mentor', paths: ['be'] });
+  const mentor = client();
+  await mentor('POST', '/api/admin/reset', { token: tokenFrom({ text: inv.body.inviteUrl }), password: 'mentor-password-4' });
+
+  const start = new Date(Date.now() + 2 * 864e5).toISOString();
+  assert.equal((await mentor('POST', '/api/admin/mentor/meetings', { pathId: 'fe', title: 'x', startsAt: start })).status, 400);
+  assert.equal((await mentor('POST', '/api/admin/mentor/meetings', { pathId: 'be', title: 'Stand-up', startsAt: start, link: 'ftp://x' })).status, 400);
+  const m = await mentor('POST', '/api/admin/mentor/meetings', { pathId: 'be', title: 'Backend stand-up', startsAt: start, durationMin: 30, link: 'https://meet.google.com/abc-defg-hij', repeat: 'weekly', repeatUntil: new Date(Date.now() + 30 * 864e5).toISOString() });
+  assert.equal(m.status, 201);
+  const list = await mentor('GET', '/api/admin/mentor/meetings');
+  assert.ok(list.body.upcoming.length >= 4, 'weekly meeting expands into sessions');
+  const me = await s('GET', '/api/student/me');
+  assert.equal(me.body.meetings[0].title, 'Backend stand-up');
+  assert.equal(me.body.meetings[0].link, 'https://meet.google.com/abc-defg-hij');
+  // another mentor of a different path can't touch it
+  const other = client();
+  await other('POST', '/api/admin/login', { email: 'ux-mentor@test.local', password: 'mentor-password-3' });
+  assert.equal((await other('DELETE', `/api/admin/mentor/meetings/${m.body.id}`)).status, 404);
+  const upd = await mentor('PUT', `/api/admin/mentor/meetings/${m.body.id}`, { title: 'Backend sync', startsAt: start, link: 'https://zoom.us/j/123', repeat: 'none' });
+  assert.equal(upd.status, 200);
+  assert.equal((await s('GET', '/api/student/me')).body.meetings.length, 1);
+  assert.equal((await mentor('DELETE', `/api/admin/mentor/meetings/${m.body.id}`)).status, 200);
+  assert.equal((await s('GET', '/api/student/me')).body.meetings.length, 0);
+});
