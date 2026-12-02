@@ -23,11 +23,40 @@ body{min-height:100vh}
 .topbar .who{display:flex;align-items:center;gap:.8rem;font-size:.85rem;color:var(--muted);flex-wrap:wrap;justify-content:flex-end}
 .pill-tag{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mint);border:1px solid color-mix(in srgb,var(--mint) 40%,transparent);padding:.2rem .5rem;border-radius:6px}
 .btn-sm{padding:.55rem .9rem;font-size:.85rem}
-.tabs-nav{display:flex;gap:.25rem;background:var(--ink-2);border:1px solid var(--line);border-radius:12px;padding:.25rem;overflow-x:auto}
-.tabs-nav a{text-decoration:none;color:var(--muted);font-size:.88rem;font-weight:600;padding:.5rem .85rem;border-radius:9px;white-space:nowrap}
-.tabs-nav a:hover{color:var(--cream)}
-.tabs-nav a[aria-current="page"]{background:var(--ink-3);color:var(--cream)}
-@media (max-width:860px){.topbar .wrap{flex-wrap:wrap}.tabs-nav{order:3;width:100%}}
+.top-left{display:flex;align-items:center;gap:.6rem;min-width:0}
+.menu-btn{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:38px;height:38px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);color:var(--cream)}
+.menu-btn[hidden]{display:none}
+.menu-btn svg{width:20px;height:20px}
+.menu-btn:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+/* Sidebar nav: fixed column under the top bar on desktop, slide-in drawer on phone. */
+:root{--side-w:236px;--top-h:63px}
+.side-nav{position:fixed;left:0;top:calc(env(safe-area-inset-top,0px) + var(--top-h));bottom:0;width:var(--side-w);z-index:35;display:flex;flex-direction:column;gap:1rem;padding:1.1rem .8rem calc(1rem + env(safe-area-inset-bottom,0px)) max(.8rem,env(safe-area-inset-left,0px));background:var(--ink);border-right:1px solid var(--line);overflow-y:auto}
+.side-nav[hidden]{display:none}
+.side-head{display:none;align-items:center;justify-content:space-between;padding:0 .2rem 0 .55rem}
+.side-links{display:flex;flex-direction:column;gap:.15rem}
+.side-links a{display:flex;align-items:center;gap:.7rem;text-decoration:none;color:var(--muted);font-size:.92rem;font-weight:600;padding:.6rem .75rem;border-radius:10px;position:relative}
+.side-links a[hidden]{display:none}
+.side-links a svg{width:19px;height:19px;flex:none}
+.side-links a span{flex:1;min-width:0}
+.side-links a .nav-badge{margin-left:auto}
+.side-links a:hover{color:var(--cream);background:var(--ink-2)}
+.side-links a:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+.side-links a[aria-current="page"]{background:var(--ink-3);color:var(--cream)}
+.side-links a[aria-current="page"]::before{content:"";position:absolute;left:-.8rem;top:.55rem;bottom:.55rem;width:3px;border-radius:0 3px 3px 0;background:var(--sand)}
+.side-foot{display:none;margin-top:auto;flex-direction:column;gap:.5rem;border-top:1px solid var(--line);padding-top:1rem}
+.side-foot .btn{justify-content:center}
+.side-email{font-size:.82rem;color:var(--muted);overflow-wrap:anywhere;padding:0 .3rem}
+.nav-scrim{position:fixed;inset:0;z-index:44;background:rgba(5,7,10,.55)}
+body.signed .topbar .wrap{max-width:none}
+@media (min-width:961px){body.signed main.admin{margin-left:var(--side-w)}.nav-scrim,#menuBtn{display:none}}
+@media (max-width:960px){
+  .side-nav{top:0;z-index:45;width:min(300px,86vw);padding-top:calc(1rem + env(safe-area-inset-top,0px));transform:translateX(-105%);transition:transform .22s ease;visibility:hidden}
+  .side-nav.open{transform:none;visibility:visible;box-shadow:20px 0 40px -20px rgba(0,0,0,.5)}
+  .side-head,.side-foot{display:flex}
+  .side-links a[aria-current="page"]::before{display:none}
+  #whoEmail,#pwBtn,#logoutBtn{display:none}
+}
+@media (prefers-reduced-motion:reduce){.side-nav{transition:none}}
 main.admin .wrap{max-width:1400px}
 main.admin{padding-block:2rem 4rem}
 
@@ -117,16 +146,8 @@ td.date{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);white-space
 
 <header class="topbar">
   <div class="wrap">
-    <a class="brand" href="/admin"><svg aria-hidden="true"><use href="#cube"/></svg><span class="wordmark">Sand<b>Box</b></span><span class="pill-tag">Admin</span></a>
-    <nav class="tabs-nav" id="nav" hidden aria-label="Admin sections">
-      <a href="#overview" data-view="overview">Overview</a>
-      <a href="#applicants" data-view="applicants">Applicants</a>
-      <a href="#content" data-view="content">Paths &amp; modules</a>
-      <a href="#reviews" data-view="reviews">Submissions</a>
-      <a href="#projects" data-view="projects">Projects</a>
-      <a href="#messages" data-view="messages">Messages</a>
-      <a href="#settings" data-view="settings">Team</a>
-    </nav>
+    <div class="top-left"><button class="menu-btn" type="button" id="menuBtn" hidden aria-label="Open menu" aria-controls="nav" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <a class="brand" href="/admin"><svg aria-hidden="true"><use href="#cube"/></svg><span class="wordmark">Sand<b>Box</b></span><span class="pill-tag">Admin</span></a></div>
     <div class="who" id="who" hidden>
       <button class="theme-btn" type="button" data-theme-toggle aria-label="Switch theme"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
       <span id="whoEmail"></span>
@@ -135,6 +156,24 @@ td.date{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);white-space
     </div>
   </div>
 </header>
+<div class="nav-scrim" id="navScrim" hidden></div>
+<nav class="side-nav" id="nav" hidden aria-label="Admin sections">
+  <div class="side-head"><span class="label">Admin</span><button class="menu-btn" type="button" id="menuClose" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="side-links">
+    <a href="#overview" data-view="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Overview</span></a>
+    <a href="#applicants" data-view="applicants"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg><span>Applicants</span></a>
+    <a href="#content" data-view="content"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg><span>Paths &amp; modules</span></a>
+    <a href="#reviews" data-view="reviews"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 15l2 2 4-4"/></svg><span>Submissions</span></a>
+    <a href="#projects" data-view="projects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a>
+    <a href="#messages" data-view="messages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></svg><span>Messages</span></a>
+    <a href="#settings" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Team</span></a>
+  </div>
+  <div class="side-foot">
+    <span class="side-email" id="sideEmail"></span>
+    <button class="btn btn-ghost btn-sm" type="button" data-proxy="pwBtn">Change password</button>
+    <button class="btn btn-ghost btn-sm" type="button" data-proxy="logoutBtn">Sign out</button>
+  </div>
+</nav>
 
 <!-- login -->
 <section class="login wrap" id="loginView" hidden>
@@ -239,11 +278,11 @@ const fmtDateTime=iso=>new Date(iso).toLocaleString(undefined,{dateStyle:"medium
 
 // ---------- auth ----------
 const VIEW_EL={overview:"#overviewView",applicants:"#appView",content:"#contentView",messages:"#messagesView",reviews:"#reviewsView",projects:"#projectsView",settings:"#settingsView"};
-function showLogin(){Object.values(VIEW_EL).concat(["#nav"]).forEach(x=>$(x).hidden=true);$("#who").hidden=true;$("#loginView").hidden=false;closeDrawer();authForm(resetToken?"reset":"login");setTimeout(()=>(resetToken?$("#rsPass"):$("#lEmail")).focus(),50);}
+function showLogin(){Object.values(VIEW_EL).concat(["#nav","#menuBtn"]).forEach(x=>$(x).hidden=true);closeNav();document.body.classList.remove("signed");$("#who").hidden=true;$("#loginView").hidden=false;closeDrawer();authForm(resetToken?"reset":"login");setTimeout(()=>(resetToken?$("#rsPass"):$("#lEmail")).focus(),50);}
 function showApp(m){
   me=m;signedIn=true;
-  $("#loginView").hidden=true;$("#nav").hidden=false;$("#who").hidden=false;
-  $("#whoEmail").textContent=m.email;$("#whoEmail").title=m.role+(m.role==="mentor"&&m.paths.length?" · "+m.paths.map(p=>ROLES[p]).join(", "):"");
+  $("#loginView").hidden=true;$("#nav").hidden=false;$("#menuBtn").hidden=false;$("#who").hidden=false;document.body.classList.add("signed");
+  $("#whoEmail").textContent=m.email;$("#sideEmail").textContent=m.email+" · "+m.role;$("#whoEmail").title=m.role+(m.role==="mentor"&&m.paths.length?" · "+m.paths.map(p=>ROLES[p]).join(", "):"");
   document.querySelectorAll("#nav a").forEach(a=>a.hidden=!canView(a.dataset.view));
   if(can("applicants"))loadCohorts();
   route();
@@ -257,10 +296,23 @@ function route(){
   for(const [k,el] of Object.entries(VIEW_EL))$(el).hidden=k!==v;
   document.querySelectorAll("#nav a").forEach(a=>a.setAttribute("aria-current",a.dataset.view===v?"page":"false"));
   if(v==="applicants"){try{const f=sessionStorage.getItem("sbx-status-filter");if(f){state.status=f;sessionStorage.removeItem("sbx-status-filter");}}catch(e){}load();}else if(v==="messages"){if(window.AdminChat)AdminChat.messages(arg);}else if(v==="reviews"||v==="projects"){if(window.AdminWork)AdminWork[v]();}else if(v==="settings"){if(window.AdminTeam)AdminTeam.settings();}else if(window.AdminViews)AdminViews[v]();
-  window.scrollTo(0,0);
+  closeNav();window.scrollTo(0,0);
   if(window.AdminChat&&v!=="messages")AdminChat.refreshBadge();
 }
 window.addEventListener("hashchange",route);
+
+// ---------- sidebar (drawer on phone) ----------
+const phoneNav=matchMedia("(max-width:960px)");
+function openNav(){if(!phoneNav.matches)return;$("#nav").classList.add("open");$("#navScrim").hidden=false;$("#menuBtn").setAttribute("aria-expanded","true");const a=$("#nav a[aria-current=page]")||$("#nav a:not([hidden])");if(a)a.focus();}
+function closeNav(){const n=$("#nav");if(!n.classList.contains("open"))return;n.classList.remove("open");$("#navScrim").hidden=true;$("#menuBtn").setAttribute("aria-expanded","false");if(n.contains(document.activeElement))$("#menuBtn").focus();}
+$("#menuBtn").addEventListener("click",openNav);
+$("#menuClose").addEventListener("click",closeNav);
+$("#navScrim").addEventListener("click",closeNav);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#nav").classList.contains("open"))closeNav();});
+phoneNav.addEventListener("change",closeNav);
+$("#nav").addEventListener("click",e=>{const b=e.target.closest("[data-proxy]");if(b){closeNav();$("#"+b.dataset.proxy).click();}else if(e.target.closest("a"))closeNav();});
+// keep the sidebar tucked under the top bar whatever its height
+new ResizeObserver(()=>document.documentElement.style.setProperty("--top-h",$(".topbar").offsetHeight+"px")).observe($(".topbar"));
 $("#loginForm").addEventListener("submit",async e=>{
   e.preventDefault();$("#loginErr").textContent="";
   const email=$("#lEmail").value.trim(),password=$("#lPass").value;

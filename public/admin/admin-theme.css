@@ -8,8 +8,11 @@ html[data-theme="light"] .rv-pill.p-ret,html[data-theme="light"] .rv-return:hove
 html[data-theme="light"] .rv-pill.p-sub{color:#94630f;border-color:color-mix(in srgb,#94630f 45%,transparent)}
 html[data-theme="light"] .link-btn,html[data-theme="light"] .tm-hint{color:#94630f!important}
 html[data-theme="light"] .tm-chip:has(input:checked),html[data-theme="light"] .seg-pick button[aria-pressed="true"]{border-color:#b07a1e;color:#94630f}
-html[data-theme="light"] .tabs-nav a[aria-current="page"]{background:var(--ink-2);box-shadow:0 1px 2px rgba(16,20,27,.08)}
-html[data-theme="light"] .tabs-nav{background:var(--ink-3)}
+html[data-theme="light"] .side-links a[aria-current="page"]{background:var(--ink-2);box-shadow:0 1px 2px rgba(16,20,27,.08),inset 0 0 0 1px var(--line)}
+html[data-theme="light"] .side-links a:hover{background:color-mix(in srgb,var(--ink-3) 60%,transparent)}
+html[data-theme="light"] .side-links a[aria-current="page"]::before{background:#b07a1e}
+html[data-theme="light"] .side-nav.open{box-shadow:20px 0 40px -20px rgba(16,20,27,.25)}
+html[data-theme="light"] .nav-scrim{background:rgba(16,20,27,.3)}
 html[data-theme="light"] .box,html[data-theme="light"] .ed-sec,html[data-theme="light"] .kpi,html[data-theme="light"] .login-card,html[data-theme="light"] .table-wrap{box-shadow:0 1px 2px rgba(16,20,27,.04),0 8px 24px -16px rgba(16,20,27,.18)}
 html[data-theme="light"] .drawer{box-shadow:-20px 0 40px -20px rgba(16,20,27,.25)}
 html[data-theme="light"] .kpi.attn .n{color:#94630f}
