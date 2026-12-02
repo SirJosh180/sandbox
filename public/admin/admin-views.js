@@ -8,11 +8,15 @@
   const STATUS_COLORS = { pending: 'var(--pending)', shortlisted: 'var(--shortlisted)', accepted: 'var(--accepted)', rejected: 'var(--rejected)' };
 
   /* ---------------- overview ---------------- */
+  let ovCohort = '';
+  document.addEventListener('change', (e) => { if (e.target.id === 'ovCohort') { ovCohort = e.target.value; overview(); } });
   async function overview() {
     const root = $('#overviewRoot');
     if (!root.dataset.loaded) root.innerHTML = '<p class="muted" style="color:var(--muted)">Loading…</p>';
     let d;
-    try { d = await S().api('/api/admin/overview'); } catch (e) { S().toast(e.message); return; }
+    try { d = await S().api('/api/admin/overview' + (ovCohort ? '?cohort=' + encodeURIComponent(ovCohort) : '')); } catch (e) { S().toast(e.message); return; }
+    let cohortList = [];
+    try { cohortList = (await S().api('/api/admin/settings')).cohorts.map((c) => c.name); } catch (e) { /* officers and owners only */ }
     root.dataset.loaded = '1';
     const pathById = Object.fromEntries(d.paths.map((p) => [p.id, p]));
 
@@ -30,7 +34,8 @@
     const maxDemand = Math.max(1, ...Object.values(d.demand));
 
     root.innerHTML = `
-      <div class="page-head"><div><span class="label">Overview</span><h1>Dashboard</h1><p>How applications are coming in and how students are moving through their paths.</p></div></div>
+      <div class="page-head"><div><span class="label">Overview</span><h1>Dashboard</h1><p>How applications are coming in and how students are moving through their paths.</p></div>
+        ${cohortList.length > 1 || ovCohort ? `<select class="ov-filter" id="ovCohort" aria-label="Cohort"><option value="">All cohorts</option>${cohortList.map((c) => `<option${c === ovCohort ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>` : ''}</div>
       <div class="kpis">
         <div class="kpi"><span class="k">Applicants</span><span class="n">${d.total}</span><span class="s">${last14} in the last 14 days</span></div>
         <div class="kpi ${d.byStatus.pending ? 'attn' : ''}"><span class="k">Waiting for review</span><span class="n">${d.byStatus.pending}</span><button class="link-btn" type="button" data-go="pending">Review now →</button></div>

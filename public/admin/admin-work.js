@@ -90,7 +90,7 @@
       ${!pj.edit && free.length ? `<p class="pj-free">👥 <b>${free.length}</b> accepted student${free.length === 1 ? ' isn’t' : 's aren’t'} on an active project yet: ${free.slice(0, 6).map((s) => esc(s.name)).join(', ')}${free.length > 6 ? '…' : ''}</p>` : ''}
       <div class="pj-grid">${pj.list.length ? pj.list.map((p) => `
         <article class="box pj-card${p.status === 'completed' ? ' done' : ''}">
-          <div class="pj-top"><div><h2>${esc(p.name)}</h2>${p.client ? `<span class="pj-client">for ${esc(p.client)}</span>` : ''}</div><span class="rv-pill ${p.status === 'active' ? 'p-gr' : ''}">${p.status === 'active' ? '● active' : 'completed'}</span></div>
+          <div class="pj-top"><div><h2>${esc(p.name)}</h2>${p.client ? `<span class="pj-client">for ${esc(p.client)}</span>` : ''}${p.cohort ? `<span class="pj-client"> · ${esc(p.cohort)}</span>` : ''}</div><span class="rv-pill ${p.status === 'active' ? 'p-gr' : ''}">${p.status === 'active' ? '● active' : 'completed'}</span></div>
           ${p.description ? `<p class="pj-desc">${esc(p.description)}</p>` : ''}
           <div class="pj-team">${p.members.length ? p.members.map((m) => `<span class="pj-mem" title="${esc(m.name)}${m.role ? ' · ' + esc(m.role) : ''}"><span class="avatar" style="--av:${esc(m.accent || 'var(--sand)')};width:30px;height:30px;font-size:.7rem;grid-row:auto">${esc(initials(m.name))}</span><span>${esc(m.name.split(' ')[0])}${m.isLead ? ' ⭐' : ''}<small>${esc(m.role || m.pathName || '')}</small></span></span>`).join('') : '<span class="pj-client">No teammates yet</span>'}</div>
           <div class="pj-foot">${p.meetingUrl ? `<a href="${esc(p.meetingUrl)}" target="_blank" rel="noopener noreferrer">🎧 Meeting room</a>` : ''}${p.repoUrl ? `<a href="${esc(p.repoUrl)}" target="_blank" rel="noopener noreferrer">📁 Files</a>` : ''}<button class="btn btn-ghost btn-sm" type="button" data-edit="${p.id}" style="margin-left:auto">Edit</button></div>
@@ -118,6 +118,7 @@
         <div class="field"><label for="pjMeet">Meeting room link <span class="opt">(Google Meet, Zoom, Discord…)</span></label><input id="pjMeet" type="url" value="${esc(e.meetingUrl)}" placeholder="https://"></div>
         <div class="field"><label for="pjRepo">Project files link <span class="opt">(repo, Drive, Figma…)</span></label><input id="pjRepo" type="url" value="${esc(e.repoUrl)}" placeholder="https://"></div>
       </div>
+      <div class="field" style="max-width:320px"><label for="pjCohort">Cohort <span class="opt">(new projects join the current one)</span></label><input id="pjCohort" type="text" maxlength="60" value="${esc(e.cohort || '')}" placeholder="Current cohort"></div>
       <div><span class="flabel">Team</span>
         <div class="rep" id="pjMembers" style="margin-top:.6rem">${e.members.map((m, i) => { const s = byId[m.studentId] || m; return `
           <div class="rep-item pj-row" data-i="${i}" style="grid-template-columns:auto minmax(0,1fr) auto">
@@ -136,7 +137,7 @@
   function bindEditor(byId) {
     const e = pj.edit; const root = $('#projectsRoot');
     const bind = (sel, k) => { const el = $(sel, root); if (el) el.addEventListener('input', () => { e[k] = el.value; }); };
-    bind('#pjName', 'name'); bind('#pjClient', 'client'); bind('#pjDesc', 'description'); bind('#pjMeet', 'meetingUrl'); bind('#pjRepo', 'repoUrl');
+    bind('#pjName', 'name'); bind('#pjClient', 'client'); bind('#pjDesc', 'description'); bind('#pjMeet', 'meetingUrl'); bind('#pjRepo', 'repoUrl'); bind('#pjCohort', 'cohort');
     $('#pjStatus', root).addEventListener('click', (ev) => { const b = ev.target.closest('[data-k]'); if (!b) return; e.status = b.dataset.k; $('#pjStatus').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); });
     const list = $('#pjMembers', root);
     list.addEventListener('input', (ev) => { const row = ev.target.closest('.pj-row'); if (!row) return; const m = e.members[Number(row.dataset.i)]; if (ev.target.dataset.k === 'role') m.role = ev.target.value; });

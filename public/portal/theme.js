@@ -1,8 +1,8 @@
-/* Student portal light/dark mode.
+/* Light/dark mode for the student portal and the admin (admin passes data-key="sbx-admin-theme").
    Follows the device setting until the student picks a mode with the toggle; that choice is kept in
    localStorage on this device. Loaded in <head> so the page never flashes the wrong theme. */
 (function () {
-  var KEY = "sbx-portal-theme";
+  var KEY = (document.currentScript && document.currentScript.getAttribute("data-key")) || "sbx-portal-theme";
   var root = document.documentElement;
   var mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
 

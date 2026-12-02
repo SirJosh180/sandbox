@@ -597,7 +597,15 @@
     if (e.target.closest(".vo-proj")) { st.project = +e.target.value; st.shownChat.clear(); load(true); }
   }
   function heartbeat() { if (!document.hidden && st.room) api("/api/student/office/presence", { method: "PUT", body: JSON.stringify({ room: st.room }) }).catch(() => {}); }
-  function poll() { st.tick++; if (document.hidden) return; if (st.visible || st.tick % 5 === 0) load(); }
+  // Poll every 6 s while someone is using the office; after 2 minutes without input, every 24 s; off-screen, every 30 s.
+  let lastInput = Date.now();
+  ["pointerdown", "keydown", "wheel", "touchstart"].forEach((t) => addEventListener(t, () => { lastInput = Date.now(); }, { passive: true }));
+  function poll() {
+    st.tick++;
+    if (document.hidden) return;
+    const idle = Date.now() - lastInput > 120000;
+    if (st.visible ? !idle || st.tick % 4 === 0 : st.tick % 5 === 0) load();
+  }
   const onVis = () => { if (!document.hidden && st.root) { heartbeat(); load(); } };
   const onLeave = () => { try { navigator.sendBeacon("/api/student/office/leave"); } catch { /* ignore */ } };
 
