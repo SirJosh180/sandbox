@@ -10,7 +10,10 @@
   },
   "scripts": {
     "start": "node local.js",
-    "dev": "node --watch local.js"
+    "dev": "node --watch local.js",
+    "test": "node --test --test-concurrency=1 'test/*.test.js'",
+    "backup": "node scripts/backup.js",
+    "restore": "node scripts/restore.js"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.3.7",
