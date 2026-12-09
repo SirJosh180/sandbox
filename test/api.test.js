@@ -11,6 +11,7 @@ process.env.DB_PATH = DB_DIR;
 process.env.ADMIN_EMAIL = 'owner@test.local';
 process.env.ADMIN_PASSWORD = 'owner-password-123';
 process.env.APP_URL = 'https://sandbox.test';
+process.env.TRUST_PROXY = '1'; // the test client fakes a different X-Forwarded-For address per visitor
 delete process.env.DATABASE_URL; delete process.env.POSTGRES_URL; delete process.env.RESEND_API_KEY;
 
 const app = require('../lib/app');

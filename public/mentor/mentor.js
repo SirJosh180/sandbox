@@ -274,7 +274,7 @@
     $('#back').onclick = () => (location.hash = '#students');
     let d;
     try { d = await api(`/api/admin/mentor/students/${encodeURIComponent(S.arg)}`); }
-    catch (e) { v.innerHTML = `<button class="back" type="button" onclick="location.hash='#students'">← All students</button><div class="panel empty">${cubit('oops')}<div><strong>Can’t open this student</strong>${esc(e.message)}</div></div>`; drawCubits(v); return; }
+    catch (e) { v.innerHTML = `<a class="back" href="#students">← All students</a><div class="panel empty">${cubit('oops')}<div><strong>Can’t open this student</strong>${esc(e.message)}</div></div>`; drawCubits(v); return; }
     if (S.view !== 'students' || String(d.student.studentId) !== String(S.arg)) return;
     const st = d.student, p = d.path, row = S.home.students.find((x) => x.studentId === st.studentId) || {};
     const firstOpen = d.modules.findIndex((m) => !m.doneAt);
@@ -293,7 +293,7 @@
           <div class="panel"><h2>Mentor notes <span class="label">Staff only</span></h2>
             <form class="note-form" id="noteForm"><textarea id="noteIn" maxlength="2000" placeholder="1:1 check-in, blockers, what to follow up on…" aria-label="New note"></textarea><div class="form-err" id="noteErr" role="alert"></div><button class="btn btn-accent btn-sm" type="submit" style="align-self:flex-start">Save note</button></form>
             <ul class="notes" id="notes">${d.notes.map(noteLi).join('')}</ul></div>
-          <div class="panel"><h2>Team</h2>${d.projects.length ? `<ul class="todo">${d.projects.map((pr) => `<li><a href="#" onclick="return false" style="cursor:default"><span class="ic">🏢</span><span><strong>${esc(pr.name)}</strong><small>${esc(pr.role || 'Member')}${pr.isLead ? ' · Team lead' : ''}${pr.client ? ' · ' + esc(pr.client) : ''}</small></span><span class="go">${pr.status === 'completed' ? 'Done' : 'Active'}</span></a></li>`).join('')}</ul>` : `<p class="muted" style="margin:0">Not on a project team yet.</p>`}</div>
+          <div class="panel"><h2>Team</h2>${d.projects.length ? `<ul class="todo">${d.projects.map((pr) => `<li><div class="todo-row"><span class="ic">🏢</span><span><strong>${esc(pr.name)}</strong><small>${esc(pr.role || 'Member')}${pr.isLead ? ' · Team lead' : ''}${pr.client ? ' · ' + esc(pr.client) : ''}</small></span><span class="go">${pr.status === 'completed' ? 'Done' : 'Active'}</span></div></li>`).join('')}</ul>` : `<p class="muted" style="margin:0">Not on a project team yet.</p>`}</div>
           <div class="panel"><h2>About ${first}</h2><dl class="kv"><dt>School</dt><dd>${esc(st.school)}</dd><dt>Course</dt><dd>${esc(st.course)}, ${esc(st.year)}</dd><dt>Level</dt><dd>${esc(st.level)}</dd><dt>Time</dt><dd>${esc(st.hours)} a week</dd>${st.portfolio ? `<dt>Portfolio</dt><dd><a href="${esc(st.portfolio)}" target="_blank" rel="noopener">${esc(st.portfolio.replace(/^https?:\/\//, ''))}</a></dd>` : ''}<dt>Ref</dt><dd class="mono" style="font-size:.85rem">${esc(st.ref)}</dd></dl>
             ${st.skills?.length ? `<div class="tagset" style="margin-top:.9rem">${st.skills.map((s) => `<span>${esc(s)}</span>`).join('')}</div>` : ''}
             <p class="quote">${esc(st.motivation)}</p></div>
@@ -402,7 +402,7 @@
   async function openThread(sid) {
     lastId = 0; seen = 0;
     const box = $('#thread');
-    box.innerHTML = `<header><button class="back" type="button" onclick="location.hash='#messages'">←</button><span class="av" id="thAv">·</span><div class="t"><strong id="thName">Loading…</strong><small id="thSub"></small></div><a class="btn btn-ghost btn-sm" href="#students/${sid}">Profile</a></header>
+    box.innerHTML = `<header><a class="back" href="#messages" aria-label="Back to all conversations">←</a><span class="av" id="thAv">·</span><div class="t"><strong id="thName">Loading…</strong><small id="thSub"></small></div><a class="btn btn-ghost btn-sm" href="#students/${sid}">Profile</a></header>
       <div class="msgs" id="msgs" aria-live="polite"></div>
       <form class="composer" id="composer"><textarea id="msgIn" rows="1" maxlength="2000" placeholder="Write a message…" aria-label="Message"></textarea><button class="btn btn-accent btn-sm" type="submit" style="height:44px">Send</button></form>`;
     const ta = $('#msgIn');

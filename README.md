@@ -53,7 +53,8 @@ The admin account is created the first time the app gets a request. Locally, if 
 | `RESEND_API_KEY` | | Resend API key. With `MAIL_FROM`, turns on email. |
 | `MAIL_FROM` | | Sender, e.g. `SandBox <hello@yourdomain.org>`. The domain must be verified in Resend. |
 | `MAIL_REPLY_TO` | | Optional reply-to address for emails |
-| `APP_URL` | Vercel production URL | Base URL used in email links, e.g. `https://sandbox.yourschool.edu` |
+| `APP_URL` | Vercel production URL | Base URL used in email links, e.g. `https://sandbox.yourschool.edu`. **Required when you self-host in production** (Docker): reset links are never built from the request's Host header there. |
+| `TRUST_PROXY` | trusted on Vercel only | Set to `1` (or a proxy address list) when the app runs behind your own reverse proxy, so rate limits see the real visitor IP. Leave unset when nothing sits in front of the app: otherwise visitors could fake `X-Forwarded-For` to dodge the limits. |
 
 ## Project layout
 
@@ -103,8 +104,11 @@ Each application and project belongs to a cohort (an intake, such as "2027 Batch
 ## Security notes
 
 - Passwords are hashed with scrypt. Sessions are random tokens stored hashed in the database, sent as `HttpOnly`, `SameSite=Strict` cookies that expire after 7 days.
-- Sign-in is rate limited (10 attempts per 15 minutes per IP), and so are submissions (10 per hour per IP). Limits are stored in the database so they hold across serverless instances. The form also has a hidden honeypot field to catch simple bots.
+- Sign-in is rate limited per IP (10 attempts per 15 minutes) and per account (20 per 15 minutes from any number of IPs), and so are submissions (10 per hour per IP). A wrong email takes as long to check as a wrong password, so sign-in timing doesn't reveal who has an account. Failed sign-ins to staff accounts show in the activity log. Limits are stored in the database so they hold across serverless instances. The form also has a hidden honeypot field to catch simple bots.
 - All input is validated on the server, not only in the browser. CSV export guards against spreadsheet formula injection.
+- Every page and API answer carries security headers (set in `lib/security.js` for local/Docker and in `vercel.json` for Vercel's CDN; a test keeps them equal): a Content-Security-Policy that only runs scripts from this site (pages have no inline scripts or `onclick=` handlers), `X-Frame-Options: DENY` against clickjacking, HSTS, `nosniff`, a strict referrer policy and a Permissions-Policy. API answers are `Cache-Control: no-store`.
+- Requests that change data must come from this site: on top of `SameSite=Strict` cookies, the API refuses POST/PUT/PATCH/DELETE whose `Origin` is another website.
+- Request bodies are capped (32 kB for public endpoints, 300 kB for admin content). Locally served uploads are sent with a sandboxing CSP, and anything other than PDFs, images and videos downloads instead of opening.
 - Password reset and invite links are random tokens stored hashed, work once, and expire (30 minutes for a reset, 24 hours for a link an admin makes, 7 days for an invite). "Forgot password" never reveals whether an email has an account.
 
 ## Cubit, the helper buddy
