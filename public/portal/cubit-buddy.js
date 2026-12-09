@@ -176,6 +176,11 @@
     });
   }
 
+  // On a phone the open list covers the dashboard, so Cubit only waves (emoji burst and badge) instead of
+  // opening by itself. The student opens the list with a tap.
+  const roomy = () => !matchMedia('(max-width: 700px)').matches;
+  function nudge(emoji) { if (roomy()) show(); burst(emoji); }
+
   btn.addEventListener('click', () => (open ? close() : show()));
   $('.cubit-close').addEventListener('click', close);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) { close(); btn.focus(); } });
@@ -191,10 +196,10 @@
       refresh();
       // something new arrived since the last update (a grade, a return, a project): pop up
       const fresh = items.filter((i) => (i.kind === 'news' || (i.kind === 'task' && i.emoji === '🔁')) && !before.has(i.text));
-      if (!firstTime && fresh.length && !ctx.chatOpen) { show(); burst([...new Set(fresh.map((i) => i.emoji))].concat(['✨']).slice(0, 4)); }
+      if (!firstTime && fresh.length && !ctx.chatOpen) nudge([...new Set(fresh.map((i) => i.emoji))].concat(['✨']).slice(0, 4));
       if (firstTime && !store.get('greeted')) {
         store.set('greeted', '1');
-        setTimeout(() => { if (!open && !ctx.chatOpen) { show(); burst(items.filter((i) => i.kind !== 'help').map((i) => i.emoji).slice(0, 4)); } }, 900);
+        setTimeout(() => { if (!open && !ctx.chatOpen) nudge(items.filter((i) => i.kind !== 'help').map((i) => i.emoji).slice(0, 4)); }, 900);
       }
     },
     setProgress(progress) { ctx.progress = [...progress]; const wasDone = items.some((i) => i.kind === 'done'); refresh(); if (!wasDone && items.some((i) => i.kind === 'done')) { show(); burst(['🎉', '🥳', '🏆', '✨']); } },
@@ -203,6 +208,7 @@
     newMessage(m) {
       ctx.lastMsg = m; refresh();
       if (ctx.chatOpen) return;
+      if (!roomy()) { burst(['💬', '📨', '👋']); return; }
       show({ title: 'New message! 💬', text: 'The SandBox team wrote to you:', items: [{ emoji: '📨', kind: 'msg', text: m.body.length > 140 ? m.body.slice(0, 140) + '…' : m.body, sub: 'SandBox team · just now', action: 'Reply', run: () => P().openChat && P().openChat() }] });
       burst(['💬', '📨', '👋']);
     },
