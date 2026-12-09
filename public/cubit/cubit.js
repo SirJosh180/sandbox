@@ -152,6 +152,8 @@
 
     var goApply = { label: 'Start my application', run: function () { var a = document.getElementById('apply'); if (a) a.scrollIntoView({ behavior: 'smooth' }); var f = document.getElementById('firstName'); if (f) setTimeout(function () { f.focus({ preventScroll: true }); }, 500); } };
     say('hello', 'hello', 'Hi, I\'m Cubit!', 'I\'ll help you apply to SandBox. It takes about 10 minutes.', [goApply]);
+    // on a phone the greeting would cover the page's buttons: Cubit waits to be tapped instead
+    if (root.matchMedia && root.matchMedia('(max-width: 700px)').matches) { bubble.hidden = true; current.key = null; }
 
     // ---- react to the application form ----
     var form = document.getElementById('appForm');

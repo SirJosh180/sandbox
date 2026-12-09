@@ -20,7 +20,8 @@
 body{min-height:100vh}
 .topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;background:color-mix(in srgb,var(--ink) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-block:.8rem;max-width:1400px}
-.topbar .who{display:flex;align-items:center;gap:.8rem;font-size:.85rem;color:var(--muted);flex-wrap:wrap;justify-content:flex-end}
+.topbar .wrap>.theme-btn{margin-left:.8rem;flex:none}
+.topbar .who{margin-left:auto;display:flex;align-items:center;gap:.8rem;font-size:.85rem;color:var(--muted);flex-wrap:wrap;justify-content:flex-end}
 .pill-tag{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mint);border:1px solid color-mix(in srgb,var(--mint) 40%,transparent);padding:.2rem .5rem;border-radius:6px}
 .btn-sm{padding:.55rem .9rem;font-size:.85rem}
 .top-left{display:flex;align-items:center;gap:.6rem;min-width:0}
@@ -37,7 +38,8 @@ body{min-height:100vh}
 .side-links a{display:flex;align-items:center;gap:.7rem;text-decoration:none;color:var(--muted);font-size:.92rem;font-weight:600;padding:.6rem .75rem;border-radius:10px;position:relative}
 .side-links a[hidden]{display:none}
 .side-links a svg{width:19px;height:19px;flex:none}
-.side-links a span{flex:1;min-width:0}
+.side-links a span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-links a span.nav-badge{flex:none;overflow:visible}
 .side-links a .nav-badge{margin-left:auto}
 .side-links a:hover{color:var(--cream);background:var(--ink-2)}
 .side-links a:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
@@ -61,16 +63,22 @@ main.admin .wrap{max-width:1400px}
 main.admin{padding-block:2rem 4rem}
 
 /* login */
-.login{min-height:calc(100vh - 80px);display:grid;place-items:center;padding-block:3rem}
+.login{min-height:calc(100vh - 80px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:3rem;align-items:center;padding-block:3rem}
+.login .intro h1{font-size:clamp(2.2rem,4.5vw,3.4rem);margin-top:.9rem}
+.login .intro .lede{margin-top:1rem;max-width:34rem}
+.login .intro .cubit-wrap{width:150px}
+.login .portals{font-size:.82rem;color:var(--muted);text-align:center;margin:0}
+.login .portals a{color:var(--muted)}
+@media (max-width:860px){.login{grid-template-columns:1fr;gap:1.5rem;padding-block:2rem;min-height:0}.login .intro .cubit-wrap{width:96px}.login .intro .lede{display:none}}
 .login-card{width:100%;max-width:420px;border:1px solid var(--line);border-radius:18px;background:var(--ink-2);padding:2rem;display:flex;flex-direction:column;gap:1.2rem}
-.login-card h1{font-size:2rem}
+.login-card h1{font-size:1.6rem}
 .login-card form{gap:1rem}
 .form-err{color:var(--danger);font-size:.9rem;min-height:1.2em}
 
 /* stats */
 .stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.75rem;margin-bottom:1.5rem}
 @media (max-width:860px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats>:first-child{grid-column:1/-1}}
 .stat{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.3rem;background:var(--ink)}
 .stat:hover{border-color:var(--muted)}
 .stat:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
@@ -142,6 +150,7 @@ td.date{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);white-space
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main" data-skip>Skip to content</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="cube" viewBox="0 0 120 140"><polygon points="60,88 110,60 60,32 10,60" fill="#1f2733"/><polygon points="10,60 60,88 60,138 10,110" fill="#f4cf82"/><polygon points="110,60 60,88 60,138 110,110" fill="#e3a94a"/><polygon points="60,36 78,26 60,16 42,26" fill="#a8f0d8"/><polygon points="42,26 60,36 60,52 42,42" fill="#5ee3bc"/><polygon points="78,26 60,36 60,52 78,42" fill="#2fbf93"/><path d="M69 98 l10 3 -7 13" stroke="#10141b" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M84 104 l12 -7" stroke="#10141b" stroke-width="5.5" stroke-linecap="round"/></symbol></defs></svg>
 
 <header class="topbar">
@@ -149,11 +158,11 @@ td.date{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);white-space
     <div class="top-left"><button class="menu-btn" type="button" id="menuBtn" hidden aria-label="Open menu" aria-controls="nav" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <a class="brand" href="/admin"><svg aria-hidden="true"><use href="#cube"/></svg><span class="wordmark">Sand<b>Box</b></span><span class="pill-tag">Admin</span></a></div>
     <div class="who" id="who" hidden>
-      <button class="theme-btn" type="button" data-theme-toggle aria-label="Switch theme"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
       <span id="whoEmail"></span>
       <button class="btn btn-ghost btn-sm" type="button" id="pwBtn">Change password</button>
       <button class="btn btn-ghost btn-sm" type="button" id="logoutBtn">Sign out</button>
     </div>
+    <button class="theme-btn" type="button" data-theme-toggle aria-label="Switch theme"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
   </div>
 </header>
 <div class="nav-scrim" id="navScrim" hidden></div>
@@ -177,10 +186,15 @@ td.date{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);white-space
 </nav>
 
 <!-- login -->
-<section class="login wrap" id="loginView" hidden>
+<section class="login wrap" id="loginView" data-skip-target hidden>
+  <div class="intro">
+    <div class="cubit-wrap" data-cubit="hello"></div>
+    <span class="label">SandBox admin</span>
+    <h1>Run the whole cohort from one place</h1>
+    <p class="lede">Review applicants, assign paths, edit modules, grade outputs and keep in touch with students. What you can open depends on your role.</p>
+  </div>
   <div class="login-card">
-    <span class="label">Admin sign in</span>
-    <h1>View applicants</h1>
+    <h1 id="loginTitle">Sign in</h1>
     <form id="loginForm" novalidate>
       <div class="field"><label for="lEmail">Email</label><input id="lEmail" type="email" autocomplete="username" required></div>
       <div class="field"><label for="lPass">Password</label><input id="lPass" type="password" autocomplete="current-password" required></div>
@@ -202,7 +216,7 @@ td.date{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);white-space
       <div class="form-err" id="rsErr" role="alert"></div>
       <button class="btn btn-primary" type="submit" style="justify-content:center">Save password and sign in</button>
     </form>
-    <a href="/" class="mono" style="font-size:.8rem;color:var(--muted)">← back to the public site</a>
+    <p class="portals">Not staff? <a href="/portal">Student portal</a> · <a href="/mentor">Mentor portal</a> · <a href="/">Public site</a></p>
   </div>
 </section>
 
@@ -252,5 +266,6 @@ td.date{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);white-space
 <script src="/admin/admin-work.js"></script>
 <script src="/admin/admin-team.js"></script>
 <script src="/admin/admin.js"></script>
+<script src="/ui.js"></script>
 </body>
 </html>

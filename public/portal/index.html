@@ -42,7 +42,7 @@ main{padding-block:2.5rem 5rem}
 
 /* dashboard */
 .hello{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2rem;align-items:center;padding:2rem;border-radius:22px;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));background:radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 60%),var(--ink-2);margin-bottom:1.5rem}
-@media (max-width:700px){.hello{grid-template-columns:1fr}.hello .cubit-wrap{width:120px;order:-1}}
+@media (max-width:700px){.hello{grid-template-columns:auto minmax(0,1fr);gap:1rem;padding:1.3rem;align-items:start}.hello .cubit-wrap{width:72px;order:-1}.hello h1{font-size:1.75rem}.hello .lede{font-size:1rem}}
 .hello h1{font-size:clamp(2rem,4.5vw,3rem);margin-top:.6rem}
 .hello h1 em{font-style:normal;color:var(--accent-text)}
 .hello .lede{margin-top:.8rem}
@@ -256,6 +256,7 @@ main{padding-block:2.5rem 5rem}
 <link rel="stylesheet" href="/portal/theme.css">
 </head>
 <body>
+<a class="skip-link" href="#main" data-skip>Skip to content</a>
 <header class="topbar">
   <div class="wrap">
     <a class="brand" href="/"><svg aria-hidden="true" viewBox="0 0 120 140"><polygon points="60,88 110,60 60,32 10,60" fill="#1f2733"/><polygon points="10,60 60,88 60,138 10,110" fill="#f4cf82"/><polygon points="110,60 60,88 60,138 110,110" fill="#e3a94a"/><polygon points="60,36 78,26 60,16 42,26" fill="#a8f0d8"/><polygon points="42,26 60,36 60,52 42,42" fill="#5ee3bc"/><polygon points="78,26 60,36 60,52 78,42" fill="#2fbf93"/></svg><span class="wordmark">Sand<b>Box</b></span><span class="pill-tag" id="tag">Student portal</span></a>
@@ -327,5 +328,6 @@ main{padding-block:2.5rem 5rem}
 <script src="/portal/cubit-buddy.js"></script>
 <script src="/portal/office.js"></script>
 <script src="/portal/portal.js"></script>
+<script src="/ui.js"></script>
 </body>
 </html>

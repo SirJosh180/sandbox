@@ -258,7 +258,7 @@
     const p = pathOf(s.path);
     const flags = [];
     if (s.toReview) flags.push(`<span class="flag rev">${s.toReview} to review</span>`);
-    if (s.unread) flags.push(`<span class="flag msg">${s.unread} unread</span>`);
+    if (s.unread) flags.push(`<span class="flag unread">${s.unread} unread</span>`);
     if (s.quiet) flags.push(`<span class="flag quiet">Quiet</span>`);
     if (s.returned) flags.push(`<span class="flag">${s.returned} returned</span>`);
     if (!flags.length) flags.push(`<span class="flag ok">On track</span>`);

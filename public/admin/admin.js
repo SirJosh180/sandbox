@@ -73,7 +73,8 @@ $("#loginForm").addEventListener("submit",async e=>{
 // forgot password, and the reset / invite link: /admin#reset=<token>
 const resetToken=(location.hash.match(/^#reset=([\w-]+)/)||[])[1];
 if(resetToken)history.replaceState(null,"",location.pathname);
-function authForm(which){$("#loginForm").hidden=which!=="login";$("#forgotForm").hidden=which!=="forgot";$("#resetForm").hidden=which!=="reset";}
+function authForm(which){$("#loginForm").hidden=which!=="login";$("#forgotForm").hidden=which!=="forgot";$("#resetForm").hidden=which!=="reset";$("#loginTitle").textContent={login:"Sign in",forgot:"Reset your password",reset:"Choose a password"}[which];}
+document.querySelectorAll("#loginView [data-cubit]").forEach(el=>{if(window.Cubit)el.innerHTML=Cubit.svg(el.dataset.cubit);});
 $("#forgotLink").onclick=()=>{$("#fgEmail").value=$("#lEmail").value;$("#fgOk").hidden=true;authForm("forgot");$("#fgEmail").focus();};
 $("#fgBack").onclick=()=>{authForm("login");$("#lEmail").focus();};
 $("#forgotForm").addEventListener("submit",async e=>{
